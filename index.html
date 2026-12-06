@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+ <title>HandBridge | Live Sign Language Recognition</title>
+  <meta name="description" content="AI-powered live sign language recognition with multilingual voice assistance and an emergency alert.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Noto+Sans+Devanagari:wght@400;700&family=Noto+Sans+Malayalam:wght@400;700&family=Noto+Sans+Tamil:wght@400;700&family=Noto+Sans+Telugu:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+<meta name="theme-color" content="#0b716e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+</head>
+<body>
+  <a class="skip" href="#recognize">Skip to recognition</a>
+
+  <header class="site-header">
+    <a class="brand" href="#home">HandBridge</a>
+    <nav aria-label="Main">
+      <a href="#home">Home</a>
+      <a href="#recognize">Recognize</a>
+      <a href="#listen">Listen</a>
+      <a href="/collect">Collect data</a>
+      <a href="#about">About</a>
+    </nav>
+  </header>
+
+  <main>
+    <section id="home" class="hero">
+      <div class="hero-copy">
+        <h1>AI-Powered Live Sign Language Recognition with Multilingual Voice Assistance and Emergency Alert System</h1>
+        <p class="lead">Sign to your webcam. SignBridge shows the word, translates it into Tamil, Hindi, Telugu or Malayalam, and says it out loud.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#recognize">Open the camera</a>
+          <a class="btn btn-quiet" href="/collect">Record your signs</a>
+        </div>
+      </div>
+      <div class="vocab">
+        <h2>The 15 words it understands</h2>
+        <ul id="vocab-list">
+          {% for w in words %}<li data-word="{{ w }}">{{ w }}</li>{% endfor %}
+        </ul>
+      </div>
+    </section>
+
+    <section id="recognize" class="workspace" aria-labelledby="rec-title">
+      <h2 id="rec-title" class="section-title">Live recognition</h2>
+
+      <div class="workspace-grid">
+        <div class="stage-col">
+          <div class="stage">
+            <video id="video" playsinline muted></video>
+            <canvas id="overlay"></canvas>
+            <div class="stage-empty" id="stage-empty">
+              <p><strong>Camera is off</strong></p>
+              <p>Press Start camera and allow access when Chrome asks.</p>
+            </div>
+            <div class="status" id="status" role="status" aria-live="polite">Camera off</div>
+          </div>
+          <div class="controls">
+            <button id="btn-start" class="btn btn-primary" type="button">Start camera</button>
+            <button id="btn-stop" class="btn btn-quiet" type="button" disabled>Stop camera</button>
+          </div>
+          <p class="notice" id="notice" hidden></p>
+        </div>
+
+        <div class="result-col">
+          <div class="card result-card">
+            <p class="label">Recognized word</p>
+            <p class="word" id="word" aria-live="polite">—</p>
+            <div class="meter" aria-hidden="true"><div id="meter-fill"></div></div>
+            <p class="live-guess" id="live-guess">Waiting for the camera</p>
+          </div>
+
+          <div class="card translate-card">
+            <div class="field">
+              <label for="lang">Language</label>
+              <select id="lang"></select>
+            </div>
+            <p class="translated is-empty" id="translated" aria-live="polite">—</p>
+            <button id="btn-speak" class="btn btn-primary btn-block" type="button" disabled>Speak</button>
+            <label class="check"><input type="checkbox" id="auto-speak"> Speak each new word automatically</label>
+            <p class="notice" id="voice-note" hidden></p>
+            <div class="translations" id="all-translations" aria-label="All translations"></div>
+          </div>
+
+          <button id="btn-emergency" class="emergency" type="button">EMERGENCY</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="listen" class="listen" aria-labelledby="listen-title">
+      <div class="listen-intro">
+        <h2 id="listen-title" class="section-title">Listen and write</h2>
+        <p>Optional. Turn what someone says into text so a signer can read it. Uses Chrome's built-in speech recognition, which needs an internet connection.</p>
+      </div>
+      <div class="card listen-card">
+        <div class="listen-row">
+          <div class="field">
+            <label for="mic-lang">Spoken language</label>
+            <select id="mic-lang"></select>
+          </div>
+          <div class="controls">
+            <button id="btn-mic-start" class="btn btn-primary" type="button">Start microphone</button>
+            <button id="btn-mic-stop" class="btn btn-quiet" type="button" disabled>Stop</button>
+          </div>
+          <span class="mic-state" id="mic-state" role="status">Microphone off</span>
+        </div>
+        <label class="sr-only" for="mic-text">Transcript</label>
+        <textarea id="mic-text" rows="5" placeholder="Your spoken words appear here."></textarea>
+        <p class="notice" id="mic-note" hidden></p>
+        <div class="controls">
+          <button id="btn-mic-copy" class="btn btn-quiet" type="button">Copy text</button>
+          <button id="btn-mic-clear" class="btn btn-quiet" type="button">Clear</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="about" class="about" aria-labelledby="about-title">
+      <h2 id="about-title" class="section-title">How it works</h2>
+      <div class="about-grid">
+        <p><strong>In your browser.</strong> Chrome opens your webcam and MediaPipe finds 21 points on your hand. No video is uploaded.</p>
+        <p><strong>On the server.</strong> Only those 63 numbers go to the Flask server, where a RandomForest model picks one of the 15 words.</p>
+        <p><strong>Your signs.</strong> The model learns from your own recordings on the <a href="/collect">Collect data</a> page, so it recognizes the way you sign.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>SignBridge. The emergency alert appears and speaks on this device only; it does not contact anyone.</p>
+  </footer>
+
+  <div id="alert" class="alert" role="alertdialog" aria-modal="true" aria-labelledby="alert-title" hidden>
+    <div class="alert-box">
+      <h2 id="alert-title">Emergency alert</h2>
+      <p class="alert-en">Emergency! I need help.</p>
+      <p class="alert-local" id="alert-local"></p>
+      <button id="btn-dismiss" class="btn btn-light" type="button">Dismiss alert</button>
+    </div>
+  </div>
+
+  <script type="module" src="{{ url_for('static', filename='js/app.js') }}"></script>
+  <script>
+if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function () {
+        navigator.serviceWorker.register("/service-worker.js")
+            .then(function () {
+                console.log("Handbrige App Ready");
+            })
+            .catch(function (error) {
+                console.log("Service Worker Error:", error);
+            });
+    });
+}
+</script>
+</body>
+</html>
