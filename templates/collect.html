@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Collect data – HandBridge</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/">HandBridge</a>
+    <nav aria-label="Main">
+      <a href="/">Home</a>
+      <a href="/#recognize">Recognize</a>
+      <a href="/collect" aria-current="page">Collect data</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="workspace">
+      <h1 class="section-title">Record and train your signs</h1>
+      <p class="page-lead">Pick a word, make the sign in front of the camera, and record about ten seconds. Aim for 200 samples per word, and change your hand's distance and angle a little as you record. Then train the model.</p>
+
+      <div class="workspace-grid">
+        <div class="stage-col">
+          <div class="stage">
+            <video id="video" playsinline muted></video>
+            <canvas id="overlay"></canvas>
+            <div class="stage-empty" id="stage-empty">
+              <p><strong>Camera is off</strong></p>
+              <p>Press Start camera and allow access when Chrome asks.</p>
+            </div>
+            <div class="status" id="status" role="status" aria-live="polite">Camera off</div>
+          </div>
+          <div class="controls">
+            <button id="btn-start" class="btn btn-primary" type="button">Start camera</button>
+            <button id="btn-stop" class="btn btn-quiet" type="button" disabled>Stop camera</button>
+          </div>
+          <p class="record-progress" id="record-progress" role="status" aria-live="polite"></p>
+          <p class="notice" id="notice" hidden></p>
+        </div>
+
+        <div class="result-col">
+          <div class="card">
+            <div class="field">
+              <label for="word-select">Word to record</label>
+              <select id="word-select"></select>
+            </div>
+            <div class="controls">
+              <button id="btn-record" class="btn btn-primary" type="button" disabled>Record 10 seconds</button>
+              <button id="btn-clear" class="btn btn-quiet" type="button">Delete this word's samples</button>
+            </div>
+            <ul class="word-counts" id="word-list" aria-label="Samples recorded per word"></ul>
+          </div>
+          <div class="card">
+            <button id="btn-train" class="btn btn-primary btn-block" type="button">Train model</button>
+            <p class="notice" id="train-result" hidden></p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script id="words-data" type="application/json">{{ words|tojson }}</script>
+  <script type="module" src="{{ url_for('static', filename='js/collect.js') }}"></script>
+</body>
+</html>
